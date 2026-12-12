@@ -16,8 +16,8 @@ try{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Almaty",year:"numeri
 const SHEET=window.FK_SHEET||{tabs:{}},FORMS=SHEET.forms||{};
 const ctext=c=>String(Array.isArray(c)?c[0]:(c==null?"":c)).replace(/\s+/g," ").trim();
 const curl=c=>Array.isArray(c)&&/^https?:\/\//.test(c[1])?c[1]:"";
-/* кнопка регистрации — только ссылка на Google Форму (forms.gle/… или docs.google.com/forms/…, как в tools/update_data.py → is_form_url);
- * любой другой адрес из таблицы (документ, таблица Google, чужой сайт) кнопкой не становится */
+/* Google Форма из таблицы (forms.gle/… или docs.google.com/forms/…, как в tools/update_data.py → is_form_url). Кнопкой на сайте она не становится:
+ * регистрация только в USTEM Connect; наличие формы лишь показывает, что у события есть регистрация (e.viaConn) */
 const formUrl=u=>{try{const x=new URL(u);return x.protocol==="https:"&&(x.hostname==="forms.gle"||(x.hostname==="docs.google.com"&&x.pathname.startsWith("/forms/")))?u:""}catch(e){return""}};
 /* USTEM Connect (data.js → CONNECT): регистрация команд на официальные турниры. Кнопка на сайте активна, только когда у турнира
  * есть страница в Connect: она находится сама (connMatch ниже) или задаётся гиперссылкой на connect.ustem.kz в строке события таблицы.
@@ -27,8 +27,8 @@ const connUrl=u=>{try{const x=new URL(u);return x.protocol==="https:"&&x.hostnam
 /* регистрация через USTEM Connect – скримиджи и командные турниры: Regional, Qualifier, национальный этап, Off-Season и чемпионаты из вкладки Big Events.
  * Пока скримиджа нет в Connect, кнопка серая и «регистрация ещё не открыта»; есть в Connect с закрытой регистрацией – кнопка ведёт на его страницу.
  * Google Формы его категорий кнопками не становятся, чтобы команды не путались.
- * Кик-офф – Google Формы из таблицы, но если у него есть страница в Connect, – тоже Connect (e.viaConn); прочие события Big Events (дедлайн и интервью FIRST Leadership Award, Digital Qazaqstan) –
- * как раньше, только ссылки из таблицы. Social Media Challenge (встроенная карточка SMC) тоже регистрируется в Connect, кнопка
+ * Кик-офф и любое другое событие, у которого в таблице есть Google Форма или страница в Connect, – тоже Connect (e.viaConn); прочие события Big Events (дедлайн и интервью FIRST Leadership Award, Digital Qazaqstan) –
+ * без кнопки регистрации. Social Media Challenge (встроенная карточка SMC) тоже регистрируется в Connect, кнопка
  * «Условия и задания» при этом остаётся; FIRST4ALL – со своей ссылкой из data.js */
 const viaConnect=e=>(/^(reg|scrim|qual|rep|off|smc)$/.test(e.stage)||(e.stage==="big"&&/championship/i.test(e.name)))&&e.tab!=="F4A";
 /* страница турнира в USTEM Connect – по названию: список страниц Connect собирает tools/update_data.py (sheet.js → connect).
@@ -36,6 +36,7 @@ const viaConnect=e=>(/^(reg|scrim|qual|rep|off|smc)$/.test(e.stage)||(e.stage===
  * ищется точное совпадение, затем единственная страница, адрес которой начинается так же (например, …-2026-k-e-r-n-school);
  * у названия без года – только страница «название + сезон» (…-2026 или …-2026-27), чтобы не попасть на чужое событие.
  * Пояснение в скобках в названии не учитывается: «Social Media Challenge (SMC)» → social-media-challenge-2026-27.
+ * Слово FIRST в адресе может отсутствовать («Tashkent FIRST Regional 2026» → tashkent-regional-2026): если иначе не нашлось, сравнение идёт без него.
  * Ничего не нашлось – кнопка неактивна */
 const slugOf=t=>lo(t).replace(/\([^)]*\)/g," ").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 const connList=l=>(l||[]).map(u=>connUrl(u)).filter(Boolean).map(u=>({u:u,k:(u.split("/events/")[1]||"").replace(/\/+$/,"")}));
@@ -44,7 +45,9 @@ const connFind=(list,name)=>{const k=slugOf(name);if(!k)return"";
   const ex=list.find(x=>x.k===k);if(ex)return ex.u;
   let pre=list.filter(x=>x.k.startsWith(k+"-"));
   if(!/\d{4}/.test(k))pre=pre.filter(x=>/^\d{4}(-\d{2}|-\d{4})?$/.test(x.k.slice(k.length+1)));
-  return pre.length===1?pre[0].u:""};
+  if(pre.length===1)return pre[0].u;
+  const nf=x=>x.split("-").filter(w=>w!=="first").join("-"),same=/\d{4}/.test(k)?list.filter(x=>nf(x.k)===nf(k)):[];
+  return same.length===1?same[0].u:""};
 const connMatch=name=>connFind(CONN_EV,name),connAny=name=>connFind(CONN_ALL,name);
 const cu=v=>{const u=encodeURI(String(v==null?"":v)).replace(/[()"']/g,"");return u?`url('${u}')`:"none"};   /* в атрибуте style — только одинарные кавычки */
 const lo=s=>String(s||"").replace(/\s+/g," ").trim().toLowerCase();
@@ -148,7 +151,7 @@ EVENTS.forEach(e=>{
   /* страница в USTEM Connect ищется у всех событий: кик-офф или другое событие, которое уже есть в Connect, тоже регистрируется только там
    * (Google Формы его категорий кнопками не становятся, чтобы не путать команды) */
   if(e.tab!=="F4A"){const m=connMatch(e.name),a=m||connAny(e.name);if(a)e.sessions.forEach(s=>{if(!s.conn){if(m)s.conn=m;else s.connClosed=a}})}   /* своя гиперссылка из таблицы важнее */
-  e.viaConn=viaConnect(e)||e.sessions.some(s=>s.conn||s.connClosed);
+  e.viaConn=viaConnect(e)||e.sessions.some(s=>s.conn||s.connClosed||s.cats.some(c=>c.url));
   /* предстоящие: пока не прошла дата (пометка «Өтілді» в таблице раньше даты карточку не убирает); без даты – пока нет пометки «прошло» */
   e.vis=e.sessions.filter(s=>s.d.end?s.d.end>=TODAY:!isDone(s));
   e.codes=[...new Set(e.vis.reduce((a,s)=>a.concat(s.cats.map(x=>x.code)),[]))];
@@ -168,9 +171,9 @@ if(typeof SMC!="undefined"&&SMC.url&&!UPC.some(e=>/social media|\bsmc\b/i.test(e
 if(typeof F4A!="undefined"&&F4A.name&&!UPC.some(e=>/first\s*4\s*all/i.test(e.name))){
   const d=F4A.date?parseDate(F4A.date):{start:null,end:null,tba:true,txt:["","",""]};
   if(Array.isArray(F4A.dateTxt)&&F4A.dateTxt.length===3&&!d.tba){d.txt=F4A.dateTxt;d.own=1}   /* own – своя подпись даты («приём списков – до 25.12.2026»): в окне события показывается она */
-  if(!d.end||d.end>=TODAY){const url=formUrl(String(F4A.url||""));
-    UPC.unshift({tab:"F4A",name:F4A.name,city:{key:"",n:null},region:null,allowed:null,stage:"big",codes:["F4A"],start:d.start,cn:null,cc:"",noLoc:!!F4A.noLoc,im:F4A.img||GEN_IMG,
-      vis:[{d:d,v:null,cats:[{code:"F4A",label:"FIRST4ALL",url:url,closed:false,soon:!url}],st:"",chg:""}]})}}
+  if(!d.end||d.end>=TODAY){const url=connUrl(String(F4A.url||""))||connMatch(F4A.name);
+    UPC.unshift({tab:"F4A",name:F4A.name,city:{key:"",n:null},region:null,allowed:null,stage:"big",codes:["F4A"],start:d.start,cn:null,cc:"",noLoc:!!F4A.noLoc,viaConn:!!url,im:F4A.img||GEN_IMG,
+      vis:[{d:d,v:null,cats:[{code:"F4A",label:"FIRST4ALL",url:"",closed:false,soon:!url}],st:"",chg:"",conn:url}]})}}
 
 /* --- блоки --- */
 const firstH=(word)=>L=="ru"?`${esc(word)} <span class="fi">FIRST</span>®`:`<span class="fi">FIRST</span>® ${esc(word)}`;
@@ -354,10 +357,9 @@ function dayTxt(d,yr){if(!d||d.tba)return tt("tba");if(!exact(d)||(yr&&d.own))re
   return `${a.getDate()} ${m(a)}${y(a)} – ${b.getDate()} ${m(b)}${y(b)}`}
 const wdTxt=d=>{if(!exact(d)||d.own||d.end-d.start>6*864e5)return"";const w=x=>WD[L][x.getDay()];return cap1(+d.start===+d.end?w(d.start):`${w(d.start)} – ${w(d.end)}`)};   /* у долгих событий (SMC: сентябрь – январь) день недели не пишется */
 
-/* регистрация сессии: open – страница в USTEM Connect, регистрация идёт (или открытая Google Форма у кик-оффа); closed – страница в Connect есть,
- * регистрация закрыта; wait – событие регистрируется в Connect, но его там ещё нет; forms – только закрытые формы; "" – ссылок нет */
-const regKind=(e,s)=>{if(e.viaConn||viaConnect(e))return s.conn?"open":s.connClosed?"closed":"wait";
-  return s.cats.some(c=>c.url&&!c.closed)?"open":s.cats.some(c=>c.url)?"forms":""};
+/* регистрация сессии: open – страница в USTEM Connect, регистрация идёт; closed – страница в Connect есть,
+ * регистрация закрыта; wait – событие регистрируется в Connect, но его там ещё нет; "" – регистрации нет */
+const regKind=(e,s)=>e.viaConn||viaConnect(e)?(s.conn?"open":s.connClosed?"closed":"wait"):"";
 
 /* все события раздела: предстоящие (UPC) и прошедшие (PAST). Для фильтров и сортировки у каждого считаются:
  * ses – показываемые сессии, t0/t1 – начало и конец, grp – этап для чипсов, prog – программы (FLL/FTC/FRC), score – «масштаб» (чемпионат > Qualifier > Regional…,
@@ -423,15 +425,11 @@ function catRow(c){if(c.code==="SMC"||c.code==="F4A")return"";
   const p=PROG[CATP[c.code]],info=p?[`FIRST ${p.name}`,p.age?`${p.age}\u00a0${tt("yrs")}`:""].filter(Boolean).join(" · "):"";
   const note=c.closed&&!c.url?tt("regclosed"):c.soon?tt("regsoon"):"";
   return `<li><b${p?` style="--c:${esc(p.color)}"`:""}>${esc(String(c.label||"").trim()||c.code)}</b>${info?`<span>${esc(info)}</span>`:""}${note?`<em>${esc(note)}</em>`:""}</li>`}
-/* регистрация – как раньше в карточке: скримидж и официальный турнир (viaConnect), а также событие со страницей в Connect – одна кнопка USTEM Connect
- * (открыта – синяя, в цвет USTEM; страница есть, регистрация закрыта – белая пунктирная «Регистрация закрыта»; события в Connect нет – серая неактивная кнопка
- * и плашка «регистрация откроется в USTEM Connect»); кик-офф без страницы в Connect – Google Формы из таблицы, по кнопке на категорию.
- * У турнира Connect без страницы из Google Форм остаётся только семинар для учителей, со страницей – ни одной; у SMC – ещё «Условия и задания» */
-function regHtml(e,s){const cats=s.cats,conn=e.viaConn||viaConnect(e),page=!!(s.conn||s.connClosed);
-  const btn=cats.filter(c=>c.url&&(!conn||(c.code==="SEM"&&!page)||c.code==="SMC"));
-  const join=btn.filter(c=>!c.closed&&c.code!=="SEM"&&c.code!=="SMC");
-  const bl=c=>c.closed?`${catLabel(c)} · ${tt("regclosed")}`:c.code==="SEM"?tt("joinSem"):c.code==="SMC"?tt("smcBtn"):btn.length>1?`${tt("join")} · ${catLabel(c)}`:tt("join");
-  const fbs=btn.map(c=>`<a class="fb${c.closed?" off":!conn&&join.length===1&&join[0]===c?" pri":""}" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(bl(c))}${ICO.ext}</a>`).join("");
+/* регистрация – одна кнопка USTEM Connect у всех событий, где есть регистрация (открыта – синяя, в цвет USTEM; страница есть, регистрация закрыта –
+ * белая пунктирная «Регистрация закрыта»; события в Connect нет – серая неактивная кнопка и плашка «регистрация откроется в USTEM Connect»).
+ * Google Формы из таблицы кнопками не становятся; у SMC остаётся ещё «Условия и задания» */
+function regHtml(e,s){const cats=s.cats,conn=e.viaConn||viaConnect(e);
+  const fbs=cats.filter(c=>c.url&&c.code==="SMC").map(c=>`<a class="fb" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${esc(tt("smcBtn"))}${ICO.ext}</a>`).join("");
   const soon=cats.some(c=>c.soon)?`<p class="rn wait">${ICO.clk}<span>${esc(cap1(tt("regsoon")))}</span></p>`:"";   /* FIRST4ALL без ссылки – «регистрация скоро откроется» */
   if(!conn)return fbs||soon?`<div class="rb">${fbs}${soon}</div>`:"";
   const open=!!s.conn,url=s.conn||s.connClosed||"";

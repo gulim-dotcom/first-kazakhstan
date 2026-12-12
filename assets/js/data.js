@@ -76,8 +76,6 @@ const T={
   s_big:"Крупное событие",
   s_off:"Межсезонье (Off-Season)",
   sem:"Семинар для учителей",
-  join:"Участвовать",
-  joinSem:"Семинар для учителей\u00a0· записаться",
   smcBtn:"Условия и задания",
   regclosed:"регистрация закрыта",
   regsoon:"регистрация скоро откроется",
@@ -230,8 +228,6 @@ const T={
   s_big:"Ірі іс-шара",
   s_off:"Маусымаралық (Off-Season)",
   sem:"Мұғалімдерге арналған семинар",
-  join:"Қатысу",
-  joinSem:"Мұғалімдерге семинар\u00a0· жазылу",
   smcBtn:"Шарттары мен тапсырмалары",
   regclosed:"тіркелу жабық",
   regsoon:"тіркелу жақында ашылады",
@@ -385,8 +381,6 @@ const T={
   s_big:"Major event",
   s_off:"Off-Season",
   sem:"Teacher seminar",
-  join:"Register",
-  joinSem:"Teacher seminar\u00a0· sign up",
   smcBtn:"Rules and tasks",
   regclosed:"registration closed",
   regsoon:"registration opens soon",
@@ -752,7 +746,8 @@ const PNAMES_L={
  * SMC – Social Media Challenge (4-й этап сезона): показывается до даты end, пока в таблице нет своей строки; url – папка с условиями и заданиями
  *   (кнопка «Условия и задания»). Регистрация – в USTEM Connect: страница находится по названию в списке Connect; если адрес другой,
  *   впишите его в connect (пусто – искать по названию).
- * F4A – FIRST4ALL: без площадки (noLoc), дата – срок подачи списков; url пустой – пометка «регистрация скоро» (впишите Google Форму) */
+ * F4A – FIRST4ALL: без площадки (noLoc), дата – срок подачи списков; регистрация – в USTEM Connect: страница находится по
+ *   названию, другой адрес впишите в url; пока страницы нет – пометка «регистрация скоро» */
 const SMC={
  name:"Social Media Challenge (SMC)",
  start:"23.09.2026",

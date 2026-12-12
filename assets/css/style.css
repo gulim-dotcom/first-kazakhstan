@@ -506,7 +506,7 @@ a.alc:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* окно события: на компьютере – по центру, на телефоне – лист снизу. Кнопка регистрации прилипает к низу окна */
 html.dlg{overflow:hidden}
-.evd{width:min(600px,calc(100% - 32px));max-width:none;max-height:min(900px,calc(100dvh - 48px));margin:auto;padding:0;border:0;border-radius:28px;background:#fff;color:var(--tx);overflow:hidden;box-shadow:0 30px 90px -20px rgba(8,12,22,.55)}
+.evd{width:min(600px,calc(100% - 32px));max-width:none;max-height:calc(100vh - 48px);max-height:min(900px,calc(100dvh - 48px));margin:auto;padding:0;border:0;border-radius:28px;background:#fff;color:var(--tx);overflow:hidden;box-shadow:0 30px 90px -20px rgba(8,12,22,.55)}
 @supports (corner-shape:squircle){.evd{border-radius:44px;corner-shape:squircle}}
 .evd[open]{display:flex;flex-direction:column;animation:evdIn .34s cubic-bezier(.2,.8,.2,1)}
 .evd::backdrop{background:rgba(10,14,22,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
@@ -516,8 +516,10 @@ dialog:not([open]){display:none}
 .evd-bd{position:fixed;z-index:1000;top:0;right:0;bottom:0;left:0;background:rgba(10,14,22,.55)}
 .evd-bd[hidden]{display:none}
 @supports not (aspect-ratio:1/1){.evd-hero{height:0;padding-top:62.5%}}
-@keyframes evdIn{from{opacity:0;transform:translateY(18px) scale(.98)}}
-.evd-sc{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* появление окна – только сдвиг, без прозрачности и без старта из-за края экрана: если браузер анимацию не запустил или она зависла
+ * на первом кадре, окно всё равно видно (иначе на экране оставался бы один размытый фон) */
+@keyframes evdIn{from{transform:translateY(18px) scale(.98)}}
+.evd-sc{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain} /* основа auto, а не 0: высота окна – по содержимому, с основой 0 окно могло сжаться в ноль */
 .evd-hero{position:relative;aspect-ratio:16/10;background:#1c2431;color:#fff}
 .evd-hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .evd-hero:before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(8,12,22,.5) 0,rgba(8,12,22,0) 30%),linear-gradient(0deg,rgba(8,12,22,.88) 0,rgba(8,12,22,.4) 38%,rgba(8,12,22,0) 64%)}
@@ -585,7 +587,7 @@ dialog:not([open]){display:none}
   .evg{grid-template-columns:1fr;gap:14px}
   .evc{aspect-ratio:4/3.3}
   .evsrc{text-align:left}
-  .evd{width:100%;max-height:calc(100dvh - 20px);margin:auto 0 0;border-radius:26px 26px 0 0}
+  .evd{width:100%;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);margin:auto 0 0;border-radius:26px 26px 0 0}
   @supports (corner-shape:squircle){.evd{border-radius:40px 40px 0 0}}
   .evd.fb{top:auto;bottom:0;width:100%;max-width:none;max-height:calc(100vh - 20px)}
   .evd[open]{animation:sheetIn .4s cubic-bezier(.2,.8,.2,1)}
@@ -594,7 +596,7 @@ dialog:not([open]){display:none}
   .evd-reg{padding:14px 20px calc(16px + env(safe-area-inset-bottom))}
   .evd-cr{padding:10px 20px 20px}
 }
-@keyframes sheetIn{from{transform:translateY(100%)}}
+@keyframes sheetIn{from{transform:translateY(40px)}}
 @media(prefers-reduced-motion:reduce){.evi.in,.evd[open],.sortm,.geo{animation:none}.evc,.evc-im,.chip,.tb,.fb{transition:none}.evc:hover,.evc:hover .evc-im{transform:none}}
 
 /* ---------- СМИ: белая панель с цитатой и лента новостей ---------- */
@@ -693,7 +695,7 @@ footer .flogo{height:36px;width:auto}
 .wa-dlg{width:min(420px,calc(100% - 32px));max-height:calc(100% - 32px);margin:auto;padding:28px 24px 24px;border:0;border-radius:28px;background:#fff;color:var(--tx);box-shadow:0 30px 80px -20px rgba(13,14,18,.5)}
 .wa-dlg::backdrop{background:rgba(13,14,18,.55)}
 .wa-dlg[open]{animation:waIn .22s var(--ease)}
-@keyframes waIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes waIn{from{transform:translateY(10px)}}
 .wa-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--mu);font-size:24px;line-height:1;cursor:pointer;transition:background-color .2s,color .2s}
 .wa-x:hover{background:var(--soft2);color:var(--ink)}
 .wa-ic{width:48px;height:48px;border-radius:16px;background:#e7f8ee;color:#1a8f4c;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
